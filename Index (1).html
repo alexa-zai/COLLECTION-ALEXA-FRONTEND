@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Collection Performance Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f3f6f4; color: #1e293b; }
+    .sidebar { background: linear-gradient(180deg, #062c1e 0%, #093b29 100%); }
+    .kpi-card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+    .kpi-highlight { background: linear-gradient(135deg, #063d28 0%, #0d5c3f 100%); color: #fff; border: none; }
+    .nav-btn.active { background: rgba(16, 185, 129, 0.22); color: #34d399; border-left: 3px solid #34d399; }
+    .badge-tier { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .tier-top10 { background: #dcfce7; color: #166534; }
+    .tier-top20 { background: #dbeafe; color: #1e40af; }
+    .tier-top30 { background: #e0f2fe; color: #075985; }
+    .tier-mid   { background: #fef9c3; color: #854d0e; }
+    .tier-low   { background: #fee2e2; color: #991b1b; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar w-64 text-slate-100 flex flex-col shrink-0 overflow-y-auto">
+    <div class="p-4 border-b border-emerald-900">
+      <h1 class="text-base font-bold tracking-wide text-emerald-400 flex items-center gap-2">
+        <i class="fa-solid fa-chart-line"></i> COLLECTION HUB
+      </h1>
+      <p class="text-[11px] text-emerald-200/70 mt-0.5">Daily • Weekly • Monthly • Attendance</p>
+    </div>
+
+    <nav class="py-2 text-xs font-medium space-y-0.5 border-b border-emerald-900">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn active w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-gauge-high w-4"></i> Dashboard Performa
+      </button>
+      <button onclick="switchTab('perform')" id="nav-perform" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-table-list w-4"></i> Input Data Perform
+      </button>
+      <button onclick="switchTab('attendance')" id="nav-attendance" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-calendar-check w-4"></i> Attendance (Absensi)
+      </button>
+      <button onclick="switchTab('microsip')" id="nav-microsip" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-phone-volume w-4"></i> MicroSIP
+      </button>
+      <button onclick="switchTab('microsip_vpn')" id="nav-microsip_vpn" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-shield-halved w-4"></i> MicroSIP VPN
+      </button>
+      <button onclick="switchTab('sp')" id="nav-sp" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-file-circle-exclamation w-4"></i> SP (Foto + Ket)
+      </button>
+      <button onclick="switchTab('agent_baru')" id="nav-agent_baru" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-user-plus w-4"></i> Master Agent Baru
+      </button>
+      <button onclick="switchTab('resign')" id="nav-resign" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-user-slash w-4"></i> Agent Resign
+      </button>
+      <button onclick="switchTab('agent')" id="nav-agent" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-users w-4"></i> Master Agent
+      </button>
+      <button onclick="switchTab('tl')" id="nav-tl" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-user-tie w-4"></i> Master TL
+      </button>
+      <button onclick="switchTab('spv')" id="nav-spv" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-user-shield w-4"></i> Master SPV
+      </button>
+      <button onclick="switchTab('project')" id="nav-project" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-folder-tree w-4"></i> Master Project
+      </button>
+      <button onclick="switchTab('bucket')" id="nav-bucket" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-layer-group w-4"></i> Master Bucket
+      </button>
+      <button onclick="switchTab('mutasi')" id="nav-mutasi" class="nav-btn w-full text-left px-4 py-2.5 flex items-center gap-2.5 hover:bg-emerald-900/50 transition">
+        <i class="fa-solid fa-right-left w-4"></i> Agent Pindah (Mutasi)
+      </button>
+    </nav>
+
+    <div class="p-4 space-y-3 text-xs flex-1">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-emerald-300 uppercase tracking-wider"><i class="fa-solid fa-filter"></i> Filters</span>
+        <button onclick="resetFilters()" class="text-[11px] text-emerald-200 hover:underline">Reset Filter</button>
+      </div>
+
+      <div>
+        <label class="block text-emerald-100/80 mb-1">Mode Report</label>
+        <select id="f-mode" onchange="onModeChange()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs font-semibold">
+          <option value="daily">Daily Report</option>
+          <option value="weekly">Weekly Report (7 Hari)</option>
+          <option value="monthly">Monthly Report (Bulanan)</option>
+        </select>
+      </div>
+
+      <div id="wrap-date-daily" class="space-y-1.5">
+        <label class="block text-emerald-100/80 mb-1">Tanggal Daily Report</label>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="stepDailyDate(-1)" title="Hari Sebelumnya" class="px-2 py-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 rounded text-white text-xs">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <input type="date" id="f-date" value="2026-12-29" onchange="renderDashboard()" class="flex-1 bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+          <button type="button" onclick="stepDailyDate(1)" title="Hari Berikutnya" class="px-2 py-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 rounded text-white text-xs">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-1 pt-0.5">
+          <button type="button" onclick="setDailyToday()" class="flex-1 py-1 bg-emerald-800/70 hover:bg-emerald-700 rounded text-[10px] font-semibold text-emerald-100">
+            Hari Ini
+          </button>
+          <button type="button" onclick="stepDailyDate(1)" class="flex-1 py-1 bg-emerald-900/70 hover:bg-emerald-800 rounded text-[10px] font-semibold text-emerald-200">
+            Hari +1
+          </button>
+        </div>
+      </div>
+
+      <div id="wrap-date-range" class="hidden space-y-2">
+        <div>
+          <label class="block text-emerald-100/80 mb-1">Dari Tanggal</label>
+          <input type="date" id="f-date-from" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+        </div>
+        <div>
+          <label class="block text-emerald-100/80 mb-1">Sampai Tanggal</label>
+          <input type="date" id="f-date-to" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+        </div>
+      </div>
+
+      <div id="wrap-month" class="hidden">
+        <label class="block text-emerald-100/80 mb-1">Periode Bulan</label>
+        <input type="month" id="f-month" value="2026-12" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+      </div>
+
+      <div>
+        <label class="block text-emerald-100/80 mb-1">Project</label>
+        <select id="f-project" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+          <option value="">All Project</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-emerald-100/80 mb-1">Bucket</label>
+        <select id="f-bucket" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+          <option value="">All Bucket</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-emerald-100/80 mb-1">Team Leader (TL)</label>
+        <select id="f-tl" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+          <option value="">All Team Leader</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-emerald-100/80 mb-1">Ranking Tier</label>
+        <select id="f-tier" onchange="renderDashboard()" class="w-full bg-emerald-950/70 border border-emerald-700 rounded px-2 py-1.5 text-white text-xs">
+          <option value="">All Tiers</option>
+          <option>Top 10%</option>
+          <option>Top 10% - 20%</option>
+          <option>Top 20% - 30%</option>
+          <option>Top 30% - 50%</option>
+          <option>Bottom 50% - 70%</option>
+          <option>Bottom 70% - 80%</option>
+          <option>Bottom 80% - 100%</option>
+        </select>
+      </div>
+
+      <div class="pt-3 border-t border-emerald-900 space-y-2">
+        <div class="font-bold text-emerald-300 uppercase tracking-wider text-[11px]">Quick Insights</div>
+        <div id="quick-insights" class="space-y-1.5 text-[11px]"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 overflow-y-auto p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div>
+          <h2 id="page-title" class="text-lg font-bold text-slate-800">Dashboard Performa Collection</h2>
+          <p class="text-xs text-slate-500">Sinkronisasi real-time dengan Google Sheets • Target Rate: <b class="text-emerald-700">50%</b></p>
+        </div>
+        <span id="badge-mode" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">MODE: DAILY (29 Des)</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadData()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium hover:bg-slate-50 flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> Refresh Data
+        </button>
+        <button onclick="exportExcel()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-medium hover:bg-emerald-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-file-excel"></i> Export Excel
+        </button>
+        <label class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-medium hover:bg-slate-900 flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-file-import"></i> Import CSV/Excel
+          <input type="file" id="importFile" accept=".csv,.xlsx,.xls" class="hidden" onchange="handleImport(event)">
+        </label>
+      </div>
+    </div>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-4">
+      <div class="kpi-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-bold text-emerald-800"><i class="fa-regular fa-calendar-days"></i> Tanggal Aktif:</span>
+          <span id="daily-date-display" class="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white font-bold">Selasa, 29 Des 2026</span>
+          <span id="daily-count-badge" class="text-[11px] text-slate-500"></span>
+        </div>
+        <div id="daily-strip" class="flex flex-wrap items-center gap-1"></div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Total Agent</p><h3 id="kpi-total-agt" class="text-xl font-bold mt-1">0</h3></div>
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Agent Aktif</p><h3 id="kpi-aktif-agt" class="text-xl font-bold text-emerald-700 mt-1">0</h3></div>
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Kasus Dibagikan</p><h3 id="kpi-case" class="text-xl font-bold mt-1">0</h3></div>
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Kasus Bayar</p><h3 id="kpi-paid" class="text-xl font-bold text-amber-600 mt-1">0</h3></div>
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Outstanding (OS)</p><h3 id="kpi-os" class="text-sm font-bold mt-2">Rp 0</h3></div>
+        <div class="kpi-card p-3.5"><p class="text-[10px] font-semibold text-slate-500 uppercase">Total Pembayaran</p><h3 id="kpi-pay" class="text-sm font-bold text-emerald-700 mt-2">Rp 0</h3></div>
+        <div class="kpi-card kpi-highlight p-3.5"><p class="text-[10px] font-semibold text-emerald-200 uppercase">Overall Rate</p><h3 id="kpi-rate" class="text-2xl font-bold mt-0.5">0.00%</h3></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="kpi-card p-4">
+          <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Distribusi Ranking Tier Agent</h4>
+          <div class="h-52"><canvas id="chartTier"></canvas></div>
+        </div>
+        <div class="kpi-card p-4">
+          <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Perform Team Leader (OS vs Bayar Jt)</h4>
+          <div class="h-52"><canvas id="chartTL"></canvas></div>
+        </div>
+        <div class="kpi-card p-4">
+          <h4 class="text-xs font-bold text-slate-700 uppercase mb-2">Top 10 Agent Repayment Rate (%)</h4>
+          <div class="h-52"><canvas id="chartTop10"></canvas></div>
+        </div>
+      </div>
+
+      <div class="kpi-card overflow-hidden">
+        <div class="bg-[#0c4b33] text-white px-4 py-2.5 flex justify-between items-center">
+          <h3 class="text-xs font-bold uppercase tracking-wide">Ringkasan Performa Team Leader (Perform TL)</h3>
+          <span id="label-tl-mode" class="text-[11px] bg-emerald-800 px-2 py-0.5 rounded">DAILY • 29 Des</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+              <tr>
+                <th class="px-3 py-2">Rank</th>
+                <th class="px-3 py-2">Tanggal</th>
+                <th class="px-3 py-2">Team Leader (TL)</th>
+                <th class="px-3 py-2">SPV</th>
+                <th class="px-3 py-2 text-right">Jml Agent</th>
+                <th class="px-3 py-2 text-right">Case</th>
+                <th class="px-3 py-2 text-right">Paid</th>
+                <th class="px-3 py-2 text-right">Case Rate</th>
+                <th class="px-3 py-2 text-right">Outstanding (OS)</th>
+                <th class="px-3 py-2 text-right">Repayment</th>
+                <th class="px-3 py-2 text-right">Rate (%)</th>
+                <th class="px-3 py-2 text-right">Gap Target (50%)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-tl-summary" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="kpi-card overflow-hidden">
+        <div class="bg-[#0c4b33] text-white px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
+          <h3 class="text-xs font-bold uppercase tracking-wide">Perform Agent & Ranking Tier Otomatis (Auto-VLOOKUP Master)</h3>
+          <input type="text" id="search-agent" oninput="renderDashboard()" placeholder="Cari Agent / Account / TL..." class="px-2.5 py-1 rounded text-xs text-slate-800 w-56">
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+              <tr>
+                <th class="px-3 py-2">Rank</th>
+                <th class="px-3 py-2">Tanggal</th>
+                <th class="px-3 py-2">Ranking Tier</th>
+                <th class="px-3 py-2">Account (Key)</th>
+                <th class="px-3 py-2">Nama Agent</th>
+                <th class="px-3 py-2">Team Leader</th>
+                <th class="px-3 py-2">Project / Bucket</th>
+                <th class="px-3 py-2 text-right">Hari</th>
+                <th class="px-3 py-2 text-right">Case</th>
+                <th class="px-3 py-2 text-right">Paid</th>
+                <th class="px-3 py-2 text-right">OS</th>
+                <th class="px-3 py-2 text-right">Repayment</th>
+                <th class="px-3 py-2 text-right">Rate (%)</th>
+                <th class="px-3 py-2 text-right">Minus Target</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-agent-perform" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB CRUD -->
+    <section id="tab-crud" class="hidden space-y-4">
+      <div class="kpi-card p-4 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 id="crud-title" class="text-sm font-bold text-slate-800">Kelola Data</h3>
+            <p id="crud-subtitle" class="text-[11px] text-slate-500"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="crud-status-filter" onchange="renderCrudTable(CURRENT_TAB)" class="hidden border rounded px-2.5 py-1.5 font-medium">
+              <option value="">Semua Status</option>
+              <option value="AKTIF">AKTIF</option>
+              <option value="NONAKTIF">NONAKTIF</option>
+            </select>
+            <input type="text" id="crud-search" oninput="renderCrudTable(CURRENT_TAB)" placeholder="Cari Account / Nama / ID..." class="border rounded px-2.5 py-1.5 w-52">
+            <button id="crud-toggle-pass-btn" onclick="toggleAllPasswords()" class="hidden px-2.5 py-1.5 bg-slate-100 border border-slate-300 text-slate-700 rounded-lg font-medium hover:bg-slate-200">
+              <i class="fa-solid fa-eye"></i> Tampilkan Password
+            </button>
+            <button onclick="openModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-medium hover:bg-emerald-800">
+              <i class="fa-solid fa-plus"></i> Tambah Data
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left" id="crud-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB ATTENDANCE -->
+    <section id="tab-attendance" class="hidden space-y-4">
+      <div class="kpi-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800"><i class="fa-solid fa-calendar-check text-emerald-700"></i> Attendance Matrix Bulanan (1–31)</h3>
+            <p class="text-[11px] text-slate-500">Pilih kode pada sel tanggal untuk ubah status. Data tersimpan otomatis ke Google Sheets.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input type="month" id="att-month" value="2026-12" onchange="renderAttendance()" class="border rounded px-2 py-1.5 font-semibold">
+            <select id="att-tl" onchange="renderAttendance()" class="border rounded px-2 py-1.5">
+              <option value="">All TL</option>
+            </select>
+            <button onclick="quickFillDay('W')" class="px-2.5 py-1.5 bg-emerald-700 text-white rounded hover:bg-emerald-800 font-medium">Set Hari Ini = W</button>
+            <label class="px-2.5 py-1.5 bg-blue-700 text-white rounded hover:bg-blue-800 font-medium cursor-pointer flex items-center gap-1">
+              <i class="fa-solid fa-file-import"></i> Import Attendance
+              <input type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importAttendanceFile(event)">
+            </label>
+            <button onclick="exportAttendanceExcel()" class="px-2.5 py-1.5 bg-slate-800 text-white rounded hover:bg-slate-900 font-medium flex items-center gap-1">
+              <i class="fa-solid fa-file-excel"></i> Export Attendance
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-[11px] font-semibold">
+          <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">W = Masuk</span>
+          <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700">R = OFF</span>
+          <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800">I = Izin</span>
+          <span class="px-2 py-0.5 rounded bg-red-100 text-red-800">A = Alpha</span>
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">S = Sakit</span>
+          <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800">M = Mangkir</span>
+          <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-800">OT = Overtime</span>
+          <span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">RN = Resign NON SOP</span>
+          <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800">RS = Resign SOP</span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[68vh] border rounded-lg">
+          <table class="text-[11px] text-center border-collapse whitespace-nowrap" id="table-attendance"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB RESIGN -->
+    <section id="tab-resign" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="kpi-card p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800 border-b pb-2"><i class="fa-solid fa-user-slash text-rose-700"></i> Form Agent Resign / Terminate</h3>
+          <div>
+            <label class="block text-xs font-medium mb-1">Pilih Agent (Account)</label>
+            <select id="rsg-agent" class="w-full border rounded px-2.5 py-1.5 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Kategori</label>
+            <select id="rsg-kategori" class="w-full border rounded px-2.5 py-1.5 text-xs font-semibold">
+              <option value="Resign SOP">Resign SOP</option>
+              <option value="Resign NON SOP">Resign NON SOP</option>
+              <option value="Terminate">Terminate</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Tanggal Efektif</label>
+            <input type="date" id="rsg-tanggal" value="2026-12-30" class="w-full border rounded px-2.5 py-1.5 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Alasan</label>
+            <input type="text" id="rsg-alasan" placeholder="Contoh: Habis kontrak / Pelanggaran SOP" class="w-full border rounded px-2.5 py-1.5 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Keterangan</label>
+            <textarea id="rsg-ket" rows="2" placeholder="Catatan tambahan..." class="w-full border rounded px-2.5 py-1.5 text-xs"></textarea>
+          </div>
+          <button onclick="submitResignForm()" class="w-full py-2 bg-rose-700 text-white rounded-lg text-xs font-semibold hover:bg-rose-800">
+            Simpan Status Resign / Terminate
+          </button>
+        </div>
+
+        <div class="kpi-card p-4 lg:col-span-2 overflow-x-auto space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h3 class="text-sm font-bold text-slate-800">Log Agent Resign & Terminate</h3>
+            <select id="rsg-filter" onchange="renderResign()" class="border rounded px-2.5 py-1 text-xs font-medium">
+              <option value="">Semua Kategori</option>
+              <option value="Resign SOP">Resign SOP</option>
+              <option value="Resign NON SOP">Resign NON SOP</option>
+              <option value="Terminate">Terminate</option>
+            </select>
+          </div>
+          <table class="w-full text-xs text-left" id="table-resign"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB MUTASI -->
+    <section id="tab-mutasi" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="kpi-card p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-800 border-b pb-2"><i class="fa-solid fa-right-left text-emerald-700"></i> Form Agent Pindah</h3>
+          <div>
+            <label class="block text-xs font-medium mb-1">Pilih Agent (Account)</label>
+            <select id="mut-agent" class="w-full border rounded px-2.5 py-1.5 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">TL Tujuan Baru</label>
+            <select id="mut-tl" class="w-full border rounded px-2.5 py-1.5 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Project Baru (Opsional)</label>
+            <select id="mut-project" class="w-full border rounded px-2.5 py-1.5 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Bucket Baru (Opsional)</label>
+            <select id="mut-bucket" class="w-full border rounded px-2.5 py-1.5 text-xs"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium mb-1">Alasan Mutasi</label>
+            <input type="text" id="mut-alasan" placeholder="Contoh: Rotasi tim / Promosi" class="w-full border rounded px-2.5 py-1.5 text-xs">
+          </div>
+          <button onclick="submitMutasi()" class="w-full py-2 bg-emerald-700 text-white rounded-lg text-xs font-semibold hover:bg-emerald-800">
+            Proses Pindah Agent
+          </button>
+        </div>
+        <div class="kpi-card p-4 lg:col-span-2 overflow-x-auto">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Histori Agent Pindah (Log Mutasi)</h3>
+          <table class="w-full text-xs text-left" id="table-mutasi"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl w-full max-w-md p-5 space-y-3 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="modal-title" class="text-sm font-bold">Form Data</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="modal-form" onsubmit="submitForm(event)" class="space-y-2.5 text-xs"></form>
+    </div>
+  </div>
+
+  <!-- PHOTO LIGHTBOX -->
+  <div id="photo-modal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-xl max-w-lg w-full p-4 space-y-2" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center border-b pb-2">
+        <span id="photo-caption" class="text-xs font-bold text-slate-800">Bukti Foto SP</span>
+        <button onclick="closePhotoModal()" class="text-slate-500 hover:text-slate-800"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <img id="photo-preview-img" src="" alt="Foto SP" class="w-full max-h-[70vh] object-contain rounded bg-slate-100">
+    </div>
+  </div>
+
+  <!-- LOADER -->
+  <div id="loader" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
+    <div class="bg-white px-5 py-3 rounded-lg shadow flex items-center gap-3 text-sm font-medium">
+      <i class="fa-solid fa-spinner fa-spin text-emerald-700"></i> Memproses data...
+    </div>
+  </div>
+
+  <script>
+    let DB = {
+      spv: [], tl: [], project: [], bucket: [], agent: [], agent_baru: [],
+      perform: [], mutasi: [], attendance: [], microsip: [], microsip_vpn: [],
+      sp: [], resign: []
+    };
+    let CURRENT_TAB = 'dashboard';
+    let EDIT_ROW = null;
+    let SHOW_ALL_PASS = false;
+    let PENDING_FOTO_BASE64 = '';
+    let PENDING_FOTO_NAMA = '';
+    let charts = {};
+    let LAST_EXPORT = { mode: 'daily', date: '2026-12-29', tl: [], agents: [] };
+    const ATT_CACHE_KEY = 'COLLECTION_HUB_ATT_BACKUP_V1';
+
+    const BLN_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+    const HARI_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+    const TAB_META = {
+      perform:      { sheet: 'Data_Perform', key: 'ID', title: 'Input Data Perform Harian', cols: ['ID','Tanggal','Account_Key','Case','Paid','OS','Repayment'] },
+      microsip:     { sheet: 'Data_MicroSIP', key: 'ID', title: 'Data MicroSIP', subtitle: 'Kelola akun ekstensi MicroSIP agent (AKTIF / NONAKTIF)', cols: ['Account','Nama_Agent','ID','Password','Status','Keterangan'], hasStatusFilter: true, hasPassword: true },
+      microsip_vpn: { sheet: 'Data_MicroSIP_VPN', key: 'ID', title: 'Data MicroSIP VPN', subtitle: 'Kelola kredensial VPN MicroSIP agent (AKTIF / NONAKTIF)', cols: ['Account','Nama_Agent','ID','Password','Status','Keterangan'], hasStatusFilter: true, hasPassword: true },
+      sp:           { sheet: 'Log_SP', key: 'ID_SP', title: 'Surat Peringatan (SP + Foto & Keterangan)', subtitle: 'Upload bukti foto SP dan catatan keterangan agent', cols: ['ID_SP','Tanggal','Account_Key','Nama_Agent','Jenis_SP','Foto_Base64','Foto_Nama','Keterangan'], isSP: true },
+      agent_baru:   { sheet: 'Master_Agent_Baru', key: 'Account_Key', title: 'Master Agent Baru', subtitle: 'Data agent baru sebelum di-approve ke Master Agent', cols: ['Tanggal_Masuk','Account_Key','Nama_Agent','Nama_TL','Nama_SPV','Project','Bucket','Status_Onboarding','Keterangan'], isAgentBaru: true },
+      agent:        { sheet: 'Master_Agent', key: 'Account_Key', title: 'Master Agent', cols: ['Account_Key','Nama_Agent','Nama_TL','Nama_SPV','Project','Bucket','Status'] },
+      tl:           { sheet: 'Master_TL', key: 'ID_TL', title: 'Master Team Leader (TL)', cols: ['ID_TL','Nama_TL','Tim_Kode','Nama_SPV','Departemen','Status'] },
+      spv:          { sheet: 'Master_SPV', key: 'ID_SPV', title: 'Master Supervisor (SPV)', cols: ['ID_SPV','Nama_SPV','Departemen','Status'] },
+      project:      { sheet: 'Master_Project', key: 'ID_Project', title: 'Master Project', cols: ['ID_Project','Nama_Project','Departemen','Target_Rate'] },
+      bucket:       { sheet: 'Master_Bucket', key: 'ID_Bucket', title: 'Master Bucket', cols: ['ID_Bucket','Nama_Bucket','Keterangan'] }
+    };
+
+    const ATT_CODES = ['', 'W', 'R', 'I', 'A', 'S', 'M', 'OT', 'RN', 'RS'];
+    const ATT_COLORS = {
+      'W':  'bg-emerald-50 text-emerald-800 font-bold',
+      'R':  'bg-slate-200 text-slate-700 font-bold',
+      'I':  'bg-blue-100 text-blue-800 font-bold',
+      'A':  'bg-red-100 text-red-800 font-bold',
+      'S':  'bg-amber-100 text-amber-800 font-bold',
+      'M':  'bg-orange-100 text-orange-800 font-bold',
+      'OT': 'bg-teal-100 text-teal-800 font-bold',
+      'RN': 'bg-rose-200 text-rose-900 font-bold',
+      'RS': 'bg-purple-100 text-purple-800 font-bold'
+    };
+    const DAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+    const showLoad = v => {
+      document.getElementById('loader').classList.toggle('hidden', !v);
+      document.getElementById('loader').classList.toggle('flex', v);
+    };
+    const fmtRp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const fmtNum = n => Number(n || 0).toLocaleString('id-ID');
+
+    function formatTanggalID(isoStr) {
+      if (!isoStr) return '-';
+      const parts = String(isoStr).split('-');
+      if (parts.length !== 3) return isoStr;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const h = HARI_ID[d.getDay()] || '';
+      const tgl = String(d.getDate()).padStart(2, '0');
+      const bln = BLN_ID[d.getMonth()] || '';
+      return `${h}, ${tgl} ${bln} ${parts[0]}`;
+    }
+
+    function formatTanggalPendek(isoStr) {
+      if (!isoStr) return '-';
+      const parts = String(isoStr).split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parts[2]} ${BLN_ID[Number(parts[1]) - 1]}`;
+    }
+
+    window.onload = loadData;
+
+    function loadData() {
+      showLoad(true);
+      google.script.run.withSuccessHandler(res => {
+        DB = res || {};
+        ['attendance','microsip','microsip_vpn','agent_baru','sp','resign','mutasi','agent','perform'].forEach(k => {
+          if (!Array.isArray(DB[k])) DB[k] = [];
+        });
+        try {
+          if (DB.attendance.length > 0) {
+            localStorage.setItem(ATT_CACHE_KEY, JSON.stringify(DB.attendance));
+          }
+        } catch (_) {}
+        populateFilters();
+        onModeChange();
+        if (CURRENT_TAB === 'mutasi') renderMutasi();
+        else if (CURRENT_TAB === 'resign') renderResign();
+        else if (CURRENT_TAB === 'attendance') renderAttendance();
+        else if (TAB_META[CURRENT_TAB]) renderCrudTable(CURRENT_TAB);
+        showLoad(false);
+      }).withFailureHandler(err => {
+        alert('Error memuat data dari Sheets: ' + err.message);
+        try {
+          const cached = JSON.parse(localStorage.getItem(ATT_CACHE_KEY) || '[]');
+          if (Array.isArray(cached) && cached.length > 0 && (!DB.attendance || DB.attendance.length === 0)) {
+            DB.attendance = cached;
+          }
+        } catch (_) {}
+        if (CURRENT_TAB === 'attendance') renderAttendance();
+        showLoad(false);
+      }).getAllData();
+    }
+
+    function populateFilters() {
+      const fill = (id, arr, valKey, label) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const cur = el.value;
+        el.innerHTML = `<option value="">${label}</option>` + arr.map(x => `<option value="${x[valKey]}">${x[valKey]}</option>`).join('');
+        el.value = cur;
+      };
+      fill('f-project', DB.project, 'Nama_Project', 'All Project');
+      fill('f-bucket', DB.bucket, 'Nama_Bucket', 'All Bucket');
+      fill('f-tl', DB.tl, 'Nama_TL', 'All Team Leader');
+    }
+
+    function stepDailyDate(deltaDays) {
+      const inp = document.getElementById('f-date');
+      const cur = inp.value || '2026-12-29';
+      const d = new Date(cur + 'T00:00:00');
+      d.setDate(d.getDate() + deltaDays);
+      inp.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      document.getElementById('f-mode').value = 'daily';
+      onModeChange();
+    }
+
+    function setDailyToday() {
+      const now = new Date();
+      document.getElementById('f-date').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      document.getElementById('f-mode').value = 'daily';
+      onModeChange();
+    }
+
+    function pickStripDate(iso) {
+      document.getElementById('f-mode').value = 'daily';
+      document.getElementById('f-date').value = iso;
+      onModeChange();
+    }
+
+    function renderDailyStrip(activeDate) {
+      const base = new Date((activeDate || '2026-12-29') + 'T00:00:00');
+      const datesInDB = new Set((DB.perform || []).map(p => String(p.Tanggal)));
+      let html = '';
+      for (let offset = -2; offset <= 4; offset++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + offset);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const isActive = iso === activeDate;
+        const hasData = datesInDB.has(iso);
+        const label = offset === 0 ? `${formatTanggalPendek(iso)} (Aktif)` : formatTanggalPendek(iso);
+        html += `<button type="button" onclick="pickStripDate('${iso}')" class="px-2 py-1 rounded text-[11px] font-semibold border transition ${
+          isActive ? 'bg-emerald-700 text-white border-emerald-700'
+            : hasData ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+        }">${label}</button>`;
+      }
+      document.getElementById('daily-strip').innerHTML = html;
+    }
+
+    function onModeChange() {
+      const mode = document.getElementById('f-mode').value;
+      const refDate = document.getElementById('f-date').value || '2026-12-29';
+      document.getElementById('wrap-date-daily').classList.toggle('hidden', mode !== 'daily');
+      document.getElementById('wrap-date-range').classList.toggle('hidden', mode !== 'weekly');
+      document.getElementById('wrap-month').classList.toggle('hidden', mode !== 'monthly');
+
+      if (mode === 'weekly') {
+        const end = new Date(refDate + 'T00:00:00');
+        const start = new Date(end);
+        start.setDate(end.getDate() - 6);
+        if (!document.getElementById('f-date-from').value) document.getElementById('f-date-from').value = start.toISOString().slice(0, 10);
+        if (!document.getElementById('f-date-to').value) document.getElementById('f-date-to').value = end.toISOString().slice(0, 10);
+      }
+
+      const labelMap = {
+        daily: `MODE: DAILY (${formatTanggalPendek(refDate)})`,
+        weekly: 'MODE: WEEKLY REPORT',
+        monthly: 'MODE: MONTHLY REPORT'
+      };
+      document.getElementById('badge-mode').innerText = labelMap[mode];
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('f-mode').value = 'daily';
+      document.getElementById('f-date').value = '2026-12-29';
+      document.getElementById('f-date-from').value = '';
+      document.getElementById('f-date-to').value = '';
+      document.getElementById('f-month').value = '2026-12';
+      ['f-project','f-bucket','f-tl','f-tier','search-agent'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      onModeChange();
+    }
+
+    function filterByPeriod(rawPerform) {
+      const mode = document.getElementById('f-mode').value;
+      if (mode === 'daily') {
+        const fDate = document.getElementById('f-date').value;
+        return fDate ? rawPerform.filter(p => String(p.Tanggal) === fDate) : rawPerform;
+      }
+      if (mode === 'weekly') {
+        const from = document.getElementById('f-date-from').value;
+        const to = document.getElementById('f-date-to').value;
+        return rawPerform.filter(p => {
+          const t = String(p.Tanggal);
+          if (from && t < from) return false;
+          if (to && t > to) return false;
+          return true;
+        });
+      }
+      if (mode === 'monthly') {
+        const ym = document.getElementById('f-month').value;
+        return ym ? rawPerform.filter(p => String(p.Tanggal).startsWith(ym)) : rawPerform;
+      }
+      return rawPerform;
+    }
+
+    function aggregatePerformByAgent(periodRows, agentMap) {
+      const map = {};
+      periodRows.forEach(p => {
+        const key = p.Account_Key;
+        const ag = agentMap[key] || {};
+        if (!map[key]) {
+          map[key] = {
+            Account_Key: key, Tanggal: p.Tanggal, Nama_Agent: ag.Nama_Agent || key,
+            Nama_TL: ag.Nama_TL || 'UNASSIGNED', Nama_SPV: ag.Nama_SPV || '-',
+            Project: ag.Project || '-', Bucket: ag.Bucket || '-', Status: ag.Status || 'Aktif',
+            Hari: 0, Case: 0, Paid: 0, OS: 0, Repayment: 0
+          };
+        }
+        map[key].Hari += 1;
+        map[key].Case += Number(p.Case) || 0;
+        map[key].Paid += Number(p.Paid) || 0;
+        map[key].OS += Number(p.OS) || 0;
+        map[key].Repayment += Number(p.Repayment) || 0;
+      });
+      return Object.values(map);
+    }
+
+    function getTier(rank, total) {
+      if (total === 0) return 'Top 10%';
+      const pct = (rank / total) * 100;
+      if (pct <= 10) return 'Top 10%';
+      if (pct <= 20) return 'Top 10% - 20%';
+      if (pct <= 30) return 'Top 20% - 30%';
+      if (pct <= 50) return 'Top 30% - 50%';
+      if (pct <= 70) return 'Bottom 50% - 70%';
+      if (pct <= 80) return 'Bottom 70% - 80%';
+      return 'Bottom 80% - 100%';
+    }
+
+    function tierClass(t) {
+      if (t === 'Top 10%') return 'tier-top10';
+      if (t.includes('10% - 20%')) return 'tier-top20';
+      if (t.includes('20% - 30%')) return 'tier-top30';
+      if (t.includes('30% - 50%') || t.includes('50% - 70%')) return 'tier-mid';
+      return 'tier-low';
+    }
+
+    function renderDashboard() {
+      const mode = document.getElementById('f-mode').value;
+      const activeDailyDate = document.getElementById('f-date').value || '2026-12-29';
+      const fProj = document.getElementById('f-project').value;
+      const fBuck = document.getElementById('f-bucket').value;
+      const fTL = document.getElementById('f-tl').value;
+      const fTier = document.getElementById('f-tier').value;
+      const q = (document.getElementById('search-agent').value || '').toLowerCase();
+
+      renderDailyStrip(activeDailyDate);
+
+      const agentMap = {};
+      DB.agent.forEach(a => agentMap[a.Account_Key] = a);
+
+      const periodRows = filterByPeriod(DB.perform);
+      let rows = aggregatePerformByAgent(periodRows, agentMap).map(r => {
+        const rate = r.OS > 0 ? (r.Repayment / r.OS) * 100 : 0;
+        return { ...r, Rate: rate, Minus: r.Repayment - (r.OS * 0.5) };
+      });
+
+      if (fProj) rows = rows.filter(r => r.Project === fProj);
+      if (fBuck) rows = rows.filter(r => r.Bucket === fBuck);
+      if (fTL) rows = rows.filter(r => r.Nama_TL === fTL);
+
+      rows.sort((a, b) => b.Rate - a.Rate);
+      rows.forEach((r, i) => { r.Rank = i + 1; r.Tier = getTier(r.Rank, rows.length); });
+
+      if (fTier) rows = rows.filter(r => r.Tier === fTier);
+      if (q) rows = rows.filter(r => (r.Nama_Agent + r.Account_Key + r.Nama_TL).toLowerCase().includes(q));
+
+      const modeText = mode === 'daily'
+        ? formatTanggalID(activeDailyDate)
+        : mode === 'weekly'
+          ? `${formatTanggalPendek(document.getElementById('f-date-from').value)} - ${formatTanggalPendek(document.getElementById('f-date-to').value)}`
+          : `Bulan ${document.getElementById('f-month').value}`;
+
+      document.getElementById('daily-date-display').innerText = modeText;
+      document.getElementById('daily-count-badge').innerText = `(${periodRows.length} record raw)`;
+      document.getElementById('label-tl-mode').innerText = `${mode.toUpperCase()} • ${formatTanggalPendek(activeDailyDate)}`;
+
+      const totCase = rows.reduce((s, r) => s + r.Case, 0);
+      const totPaid = rows.reduce((s, r) => s + r.Paid, 0);
+      const totOS = rows.reduce((s, r) => s + r.OS, 0);
+      const totPay = rows.reduce((s, r) => s + r.Repayment, 0);
+      const overall = totOS > 0 ? (totPay / totOS) * 100 : 0;
+
+      document.getElementById('kpi-total-agt').innerText = DB.agent.length;
+      document.getElementById('kpi-aktif-agt').innerText = DB.agent.filter(a => a.Status === 'Aktif').length;
+      document.getElementById('kpi-case').innerText = fmtNum(totCase);
+      document.getElementById('kpi-paid').innerText = fmtNum(totPaid);
+      document.getElementById('kpi-os').innerText = fmtRp(totOS);
+      document.getElementById('kpi-pay').innerText = fmtRp(totPay);
+      document.getElementById('kpi-rate').innerText = overall.toFixed(2) + '%';
+
+      const tlAgg = {};
+      rows.forEach(r => {
+        if (!tlAgg[r.Nama_TL]) tlAgg[r.Nama_TL] = { TL: r.Nama_TL, SPV: r.Nama_SPV, Agents: 0, Case: 0, Paid: 0, OS: 0, Pay: 0 };
+        tlAgg[r.Nama_TL].Agents++; tlAgg[r.Nama_TL].Case += r.Case; tlAgg[r.Nama_TL].Paid += r.Paid;
+        tlAgg[r.Nama_TL].OS += r.OS; tlAgg[r.Nama_TL].Pay += r.Repayment;
+      });
+      const tlList = Object.values(tlAgg).map(t => ({
+        ...t,
+        CaseRate: t.Case > 0 ? (t.Paid / t.Case) * 100 : 0,
+        Rate: t.OS > 0 ? (t.Pay / t.OS) * 100 : 0,
+        Gap: t.Pay - (t.OS * 0.5)
+      })).sort((a, b) => b.Rate - a.Rate);
+
+      LAST_EXPORT = { mode, date: activeDailyDate, tl: tlList, agents: rows };
+      const rowDateLabel = mode === 'daily' ? formatTanggalPendek(activeDailyDate) : mode.toUpperCase();
+
+      document.getElementById('tbody-tl-summary').innerHTML = tlList.map((t, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold">#${i+1}</td>
+          <td class="px-3 py-2 text-slate-600 font-medium">${rowDateLabel}</td>
+          <td class="px-3 py-2 font-semibold text-emerald-800">${t.TL}</td>
+          <td class="px-3 py-2 text-slate-600">${t.SPV}</td>
+          <td class="px-3 py-2 text-right">${t.Agents}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(t.Case)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(t.Paid)}</td>
+          <td class="px-3 py-2 text-right">${t.CaseRate.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right">${fmtRp(t.OS)}</td>
+          <td class="px-3 py-2 text-right font-semibold text-emerald-700">${fmtRp(t.Pay)}</td>
+          <td class="px-3 py-2 text-right"><span class="badge-tier ${t.Rate >= 50 ? 'tier-top10' : 'tier-mid'}">${t.Rate.toFixed(2)}%</span></td>
+          <td class="px-3 py-2 text-right ${t.Gap < 0 ? 'text-red-600' : 'text-emerald-700'}">${fmtRp(t.Gap)}</td>
+        </tr>`).join('') || `<tr><td colspan="12" class="text-center py-4 text-slate-400">Tidak ada data pada ${rowDateLabel}</td></tr>`;
+
+      document.getElementById('tbody-agent-perform').innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold">#${r.Rank}</td>
+          <td class="px-3 py-2 text-slate-600 font-medium">${rowDateLabel}</td>
+          <td class="px-3 py-2"><span class="badge-tier ${tierClass(r.Tier)}">${r.Tier}</span></td>
+          <td class="px-3 py-2 font-mono text-[11px] text-slate-600">${r.Account_Key}</td>
+          <td class="px-3 py-2 font-semibold">${r.Nama_Agent}</td>
+          <td class="px-3 py-2 text-emerald-700">${r.Nama_TL}</td>
+          <td class="px-3 py-2 text-slate-500">${r.Project} / ${r.Bucket}</td>
+          <td class="px-3 py-2 text-right">${r.Hari}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(r.Case)}</td>
+          <td class="px-3 py-2 text-right">${fmtNum(r.Paid)}</td>
+          <td class="px-3 py-2 text-right">${fmtRp(r.OS)}</td>
+          <td class="px-3 py-2 text-right font-semibold text-emerald-700">${fmtRp(r.Repayment)}</td>
+          <td class="px-3 py-2 text-right font-bold">${r.Rate.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right ${r.Minus < 0 ? 'text-red-600' : 'text-emerald-700'}">${fmtRp(r.Minus)}</td>
+        </tr>`).join('') || `<tr><td colspan="14" class="text-center py-4 text-slate-400">Tidak ada data pada ${rowDateLabel}</td></tr>`;
+
+      const bestAgt = rows[0];
+      const bestTL = tlList[0];
+      const sipAktif = (DB.microsip || []).filter(x => String(x.Status).toUpperCase() === 'AKTIF').length;
+      const vpnAktif = (DB.microsip_vpn || []).filter(x => String(x.Status).toUpperCase() === 'AKTIF').length;
+      const pendingBaru = (DB.agent_baru || []).filter(x => String(x.Status_Onboarding).toUpperCase() !== 'APPROVED').length;
+      document.getElementById('quick-insights').innerHTML = `
+        <div class="bg-emerald-950/60 p-2 rounded border border-emerald-800">
+          <div class="text-emerald-300 font-bold">${bestAgt ? bestAgt.Nama_Agent + ' (' + bestAgt.Rate.toFixed(1) + '%)' : '-'}</div>
+          <div class="text-emerald-100/70">Top 1 Agent (${rowDateLabel})</div>
+        </div>
+        <div class="bg-emerald-950/60 p-2 rounded border border-emerald-800">
+          <div class="text-amber-300 font-bold">${bestTL ? bestTL.TL + ' (' + bestTL.Rate.toFixed(1) + '%)' : '-'}</div>
+          <div class="text-emerald-100/70">Best Team Leader</div>
+        </div>
+        <div class="bg-emerald-950/60 p-2 rounded border border-emerald-800">
+          <div class="text-cyan-300 font-bold">SIP ${sipAktif} • VPN ${vpnAktif} Aktif</div>
+          <div class="text-emerald-100/70">Baru Pending: ${pendingBaru} • SP: ${(DB.sp || []).length}</div>
+        </div>`;
+
+      renderCharts(rows, tlList);
+    }
+
+    function renderCharts(rows, tlList) {
+      Object.values(charts).forEach(c => c.destroy());
+      const tierCount = {};
+      rows.forEach(r => tierCount[r.Tier] = (tierCount[r.Tier] || 0) + 1);
+      charts.tier = new Chart(document.getElementById('chartTier'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(tierCount), datasets: [{ data: Object.values(tierCount), backgroundColor: ['#10b981','#3b82f6','#06b6d4','#eab308','#f97316','#ef4444','#991b1b'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      });
+      charts.tl = new Chart(document.getElementById('chartTL'), {
+        type: 'bar',
+        data: {
+          labels: tlList.map(t => t.TL),
+          datasets: [
+            { label: 'OS (Jt)', data: tlList.map(t => +(t.OS / 1e6).toFixed(1)), backgroundColor: '#0c4b33' },
+            { label: 'Bayar (Jt)', data: tlList.map(t => +(t.Pay / 1e6).toFixed(1)), backgroundColor: '#34d399' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { size: 10 } } } } }
+      });
+      const top10 = rows.slice(0, 10);
+      charts.top10 = new Chart(document.getElementById('chartTop10'), {
+        type: 'bar',
+        data: { labels: top10.map(r => r.Nama_Agent.split(' ').slice(0,2).join(' ')), datasets: [{ label: 'Rate (%)', data: top10.map(r => +r.Rate.toFixed(2)), backgroundColor: '#0c4b33' }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function switchTab(tab) {
+      CURRENT_TAB = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const btn = document.getElementById('nav-' + tab);
+      if (btn) btn.classList.add('active');
+
+      document.getElementById('tab-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+      document.getElementById('tab-crud').classList.toggle('hidden', !TAB_META[tab]);
+      document.getElementById('tab-attendance').classList.toggle('hidden', tab !== 'attendance');
+      document.getElementById('tab-resign').classList.toggle('hidden', tab !== 'resign');
+      document.getElementById('tab-mutasi').classList.toggle('hidden', tab !== 'mutasi');
+
+      if (tab === 'dashboard') { document.getElementById('page-title').innerText = 'Dashboard Performa Collection'; renderDashboard(); }
+      else if (tab === 'attendance') { document.getElementById('page-title').innerText = 'Attendance / Absensi Bulanan'; renderAttendance(); }
+      else if (tab === 'resign') { document.getElementById('page-title').innerText = 'Agent Resign & Terminate'; renderResign(); }
+      else if (tab === 'mutasi') { document.getElementById('page-title').innerText = 'Manajemen Agent Pindah (Mutasi)'; renderMutasi(); }
+      else if (TAB_META[tab]) {
+        document.getElementById('page-title').innerText = TAB_META[tab].title;
+        document.getElementById('crud-search').value = '';
+        document.getElementById('crud-status-filter').value = '';
+        SHOW_ALL_PASS = false;
+        renderCrudTable(tab);
+      }
+    }
+
+    function toggleAllPasswords() {
+      SHOW_ALL_PASS = !SHOW_ALL_PASS;
+      renderCrudTable(CURRENT_TAB);
+    }
+
+    function renderCrudTable(tab) {
+      const meta = TAB_META[tab];
+      if (!meta) return;
+      document.getElementById('crud-title').innerText = meta.title;
+      document.getElementById('crud-subtitle').innerText = meta.subtitle || '';
+      document.getElementById('crud-status-filter').classList.toggle('hidden', !meta.hasStatusFilter);
+      document.getElementById('crud-toggle-pass-btn').classList.toggle('hidden', !meta.hasPassword);
+      document.getElementById('crud-toggle-pass-btn').innerHTML = SHOW_ALL_PASS
+        ? '<i class="fa-solid fa-eye-slash"></i> Sembunyikan Password'
+        : '<i class="fa-solid fa-eye"></i> Tampilkan Password';
+
+      const q = (document.getElementById('crud-search').value || '').toLowerCase();
+      const stFilter = (document.getElementById('crud-status-filter').value || '').toUpperCase();
+
+      let data = DB[tab] || [];
+      if (stFilter) data = data.filter(r => String(r.Status || '').toUpperCase() === stFilter);
+      if (q) data = data.filter(r => meta.cols.some(c => String(r[c] ?? '').toLowerCase().includes(q)));
+
+      const head = `<thead class="bg-slate-100 text-slate-600 uppercase text-[11px]"><tr>` +
+        meta.cols.map(c => `<th class="px-3 py-2">${c === 'Foto_Base64' ? 'Foto' : c}</th>`).join('') +
+        `<th class="px-3 py-2 text-center">Aksi</th></tr></thead>`;
+
+      const body = `<tbody class="divide-y divide-slate-200">` + data.map((row, idx) => {
+        const cells = meta.cols.map(c => {
+          const val = row[c] ?? '';
+          if (c === 'Status' && meta.hasStatusFilter) {
+            const up = String(val).toUpperCase();
+            const cls = up === 'AKTIF' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+            return `<td class="px-3 py-2"><span class="badge-tier ${cls}">${up || 'NONAKTIF'}</span></td>`;
+          }
+          if (c === 'Status' && tab === 'agent') {
+            const v = String(val);
+            const cls = v === 'Aktif' ? 'bg-emerald-100 text-emerald-800'
+              : v === 'Resign SOP' ? 'bg-purple-100 text-purple-800'
+              : v === 'Resign NON SOP' ? 'bg-rose-200 text-rose-900'
+              : v === 'Terminate' ? 'bg-red-200 text-red-900'
+              : 'bg-slate-100 text-slate-700';
+            return `<td class="px-3 py-2"><span class="badge-tier ${cls}">${v || '-'}</span></td>`;
+          }
+          if (c === 'Status_Onboarding') {
+            const isApp = String(val).toUpperCase() === 'APPROVED';
+            return `<td class="px-3 py-2"><span class="badge-tier ${isApp ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${val || 'PENDING'}</span></td>`;
+          }
+          if (c === 'Password') {
+            const passId = `pass-${tab}-${idx}`;
+            return `<td class="px-3 py-2 font-mono">
+              <span id="${passId}" data-pass="${String(val).replace(/"/g, '&quot;')}">${SHOW_ALL_PASS ? val : '••••••••'}</span>
+              <button type="button" onclick="toggleSinglePass('${passId}')" class="ml-1.5 text-slate-500 hover:text-emerald-700"><i class="fa-regular fa-eye"></i></button>
+            </td>`;
+          }
+          if (c === 'Foto_Base64') {
+            if (!val) return `<td class="px-3 py-2 text-slate-400">-</td>`;
+            return `<td class="px-3 py-2">
+              <img src="${val}" onclick='openPhotoModal(${JSON.stringify(row.Nama_Agent || "SP").replace(/'/g, "&#39;")}, ${JSON.stringify(val).replace(/'/g, "&#39;")})'
+                   class="w-12 h-10 object-cover rounded border cursor-pointer hover:ring-2 hover:ring-emerald-500" alt="SP">
+            </td>`;
+          }
+          return `<td class="px-3 py-2">${val}</td>`;
+        }).join('');
+
+        const approveBtn = (meta.isAgentBaru && String(row.Status_Onboarding).toUpperCase() !== 'APPROVED')
+          ? `<button onclick="approveBaru(${row._row})" class="text-emerald-700 font-semibold hover:underline mr-2"><i class="fa-solid fa-check"></i> Approve</button>`
+          : '';
+
+        return `<tr class="hover:bg-slate-50">
+          ${cells}
+          <td class="px-3 py-2 text-center whitespace-nowrap">
+            ${approveBtn}
+            <button onclick='openModal(${JSON.stringify(row).replace(/'/g, "&#39;")})' class="text-blue-600 hover:underline mr-2"><i class="fa-solid fa-pen"></i> Edit</button>
+            <button onclick="delRecord('${meta.sheet}', ${row._row})" class="text-red-600 hover:underline"><i class="fa-solid fa-trash"></i> Hapus</button>
+          </td>
+        </tr>`;
+      }).join('') + `</tbody>`;
+      document.getElementById('crud-table').innerHTML = head + body;
+    }
+
+    function toggleSinglePass(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = el.textContent === '••••••••' ? (el.dataset.pass || '') : '••••••••';
+    }
+
+    function openPhotoModal(title, src) {
+      document.getElementById('photo-caption').innerText = 'Bukti Foto SP — ' + title;
+      document.getElementById('photo-preview-img').src = src;
+      document.getElementById('photo-modal').classList.remove('hidden');
+      document.getElementById('photo-modal').classList.add('flex');
+    }
+
+    function closePhotoModal() {
+      document.getElementById('photo-modal').classList.add('hidden');
+      document.getElementById('photo-modal').classList.remove('flex');
+    }
+
+    function compressImageToBase64(file, maxWidth = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleSPFotoChange(input) {
+      const file = input.files[0];
+      if (!file) return;
+      PENDING_FOTO_NAMA = file.name;
+      PENDING_FOTO_BASE64 = await compressImageToBase64(file);
+      const prev = document.getElementById('sp-foto-preview');
+      if (prev) { prev.src = PENDING_FOTO_BASE64; prev.classList.remove('hidden'); }
+      const namaInp = document.querySelector('#modal-form input[name="Foto_Nama"]');
+      if (namaInp) namaInp.value = PENDING_FOTO_NAMA;
+    }
+
+    function openModal(row = null) {
+      const meta = TAB_META[CURRENT_TAB];
+      if (!meta) return;
+      EDIT_ROW = row ? row._row : null;
+      PENDING_FOTO_BASE64 = row ? (row.Foto_Base64 || '') : '';
+      PENDING_FOTO_NAMA = row ? (row.Foto_Nama || '') : '';
+      document.getElementById('modal-title').innerText = (row ? 'Edit ' : 'Tambah ') + meta.title;
+
+      const agentOpts = `<option value="">-- Pilih Account Agent --</option>` +
+        (DB.agent || []).map(a => `<option value="${a.Account_Key}" data-nama="${String(a.Nama_Agent || '').replace(/"/g, '&quot;')}">${a.Account_Key} - ${a.Nama_Agent}</option>`).join('');
+
+      document.getElementById('modal-form').innerHTML = meta.cols.map(c => {
+        const curVal = row ? (row[c] ?? '') : '';
+
+        if (meta.hasStatusFilter && c === 'Account') {
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Account</label>
+            <select name="Account" id="sip-account-select" onchange="onSipAccountChange(this)" class="w-full border rounded px-2.5 py-1.5 text-xs" required>${agentOpts}</select></div>`;
+        }
+        if (meta.hasStatusFilter && c === 'Status') {
+          const up = String(curVal).toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Status</label>
+            <select name="Status" class="w-full border rounded px-2.5 py-1.5 text-xs font-semibold">
+              <option value="AKTIF" ${up === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
+              <option value="NONAKTIF" ${up === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option>
+            </select></div>`;
+        }
+        if (meta.isSP && c === 'Account_Key') {
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Account_Key</label>
+            <select name="Account_Key" id="sp-account-select" onchange="onSpAccountChange(this)" class="w-full border rounded px-2.5 py-1.5 text-xs" required>${agentOpts}</select></div>`;
+        }
+        if (meta.isSP && c === 'Jenis_SP') {
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Jenis_SP</label>
+            <select name="Jenis_SP" class="w-full border rounded px-2.5 py-1.5 text-xs font-semibold">
+              ${['SP 1','SP 2','SP 3','Surat Teguran'].map(j => `<option value="${j}" ${curVal === j ? 'selected' : ''}>${j}</option>`).join('')}
+            </select></div>`;
+        }
+        if (meta.isSP && c === 'Foto_Base64') {
+          return `<div class="space-y-1">
+            <label class="block font-medium text-slate-600">Foto SP (Upload / Kamera)</label>
+            <input type="file" accept="image/*" onchange="handleSPFotoChange(this)" class="w-full border rounded px-2 py-1 text-xs">
+            <img id="sp-foto-preview" src="${PENDING_FOTO_BASE64}" class="${PENDING_FOTO_BASE64 ? '' : 'hidden'} w-28 h-20 object-cover rounded border">
+          </div>`;
+        }
+        if (meta.isSP && c === 'Foto_Nama') {
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Foto_Nama</label>
+            <input name="Foto_Nama" value="${String(curVal).replace(/"/g, '&quot;')}" readonly class="w-full border rounded px-2.5 py-1.5 text-xs bg-slate-50"></div>`;
+        }
+        if (meta.isAgentBaru && c === 'Status_Onboarding') {
+          const st = curVal || 'PENDING';
+          return `<div><label class="block font-medium text-slate-600 mb-0.5">Status_Onboarding</label>
+            <select name="Status_Onboarding" class="w-full border rounded px-2.5 py-1.5 text-xs font-semibold">
+              <option value="PENDING" ${st === 'PENDING' ? 'selected' : ''}>PENDING</option>
+              <option value="APPROVED" ${st === 'APPROVED' ? 'selected' : ''}>APPROVED</option>
+            </select></div>`;
+        }
+
+        const defaultVal = (c === 'ID_SP' && !curVal) ? ('SP-' + Date.now().toString().slice(-6))
+          : (c === 'Tanggal' || c === 'Tanggal_Masuk') && !curVal ? new Date().toISOString().slice(0, 10)
+          : curVal;
+
+        const isOptional = ['Keterangan','Foto_Nama','Foto_Base64'].includes(c);
+        return `<div><label class="block font-medium text-slate-600 mb-0.5">${c}</label>
+          <input name="${c}" value="${String(defaultVal).replace(/"/g, '&quot;')}" class="w-full border rounded px-2.5 py-1.5 text-xs" ${isOptional ? '' : 'required'}></div>`;
+      }).join('') + `
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-3 py-1.5 border rounded">Batal</button>
+          <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded font-medium">Simpan</button>
+        </div>`;
+
+      if (meta.hasStatusFilter && row && row.Account) {
+        const sel = document.getElementById('sip-account-select');
+        if (sel) sel.value = row.Account;
+      }
+      if (meta.isSP && row && row.Account_Key) {
+        const sel = document.getElementById('sp-account-select');
+        if (sel) sel.value = row.Account_Key;
+      }
+
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal').classList.add('flex');
+    }
+
+    function onSipAccountChange(sel) {
+      const opt = sel.options[sel.selectedIndex];
+      const nama = opt ? (opt.dataset.nama || '') : '';
+      const namaInp = document.querySelector('#modal-form input[name="Nama_Agent"]');
+      if (namaInp && nama && !namaInp.value) namaInp.value = nama;
+    }
+
+    function onSpAccountChange(sel) {
+      const opt = sel.options[sel.selectedIndex];
+      const nama = opt ? (opt.dataset.nama || '') : '';
+      const namaInp = document.querySelector('#modal-form input[name="Nama_Agent"]');
+      if (namaInp && nama) namaInp.value = nama;
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+      document.getElementById('modal').classList.remove('flex');
+    }
+
+    function submitForm(e) {
+      e.preventDefault();
+      const meta = TAB_META[CURRENT_TAB];
+      const obj = Object.fromEntries(new FormData(e.target).entries());
+      if (meta.isSP) {
+        obj.Foto_Base64 = PENDING_FOTO_BASE64 || '';
+        obj.Foto_Nama = PENDING_FOTO_NAMA || obj.Foto_Nama || '';
+      }
+      if (EDIT_ROW) obj._row = EDIT_ROW;
+      showLoad(true);
+      google.script.run.withSuccessHandler(() => { closeModal(); loadData(); })
+        .withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .saveRecord(meta.sheet, meta.key, obj);
+    }
+
+    function approveBaru(rowNum) {
+      if (!confirm('Approve agent baru ini ke Master Agent?')) return;
+      showLoad(true);
+      google.script.run.withSuccessHandler(res => { alert(res.message); loadData(); })
+        .withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .approveAgentBaru(rowNum);
+    }
+
+    function delRecord(sheet, rowNum) {
+      if (!confirm('Yakin ingin menghapus baris ini?')) return;
+      showLoad(true);
+      google.script.run.withSuccessHandler(() => loadData())
+        .withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .deleteRecord(sheet, rowNum);
+    }
+
+    function renderResign() {
+      document.getElementById('rsg-agent').innerHTML = (DB.agent || [])
+        .map(a => `<option value="${a.Account_Key}">${a.Account_Key} - ${a.Nama_Agent} (${a.Status || 'Aktif'})</option>`).join('');
+
+      const katFilter = document.getElementById('rsg-filter').value;
+      const rows = (DB.resign || []).filter(r => !katFilter || r.Kategori === katFilter);
+
+      document.getElementById('table-resign').innerHTML = `
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+          <tr>
+            <th class="px-2 py-2">Tanggal</th>
+            <th class="px-2 py-2">Account</th>
+            <th class="px-2 py-2">Agent</th>
+            <th class="px-2 py-2">TL</th>
+            <th class="px-2 py-2">Kategori</th>
+            <th class="px-2 py-2">Alasan</th>
+            <th class="px-2 py-2">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y">` + rows.map(r => {
+          const cls = r.Kategori === 'Resign SOP' ? 'bg-purple-100 text-purple-800'
+            : r.Kategori === 'Resign NON SOP' ? 'bg-rose-200 text-rose-900'
+            : 'bg-red-200 text-red-900';
+          return `<tr>
+            <td class="px-2 py-2">${r.Tanggal_Efektif}</td>
+            <td class="px-2 py-2 font-mono">${r.Account_Key}</td>
+            <td class="px-2 py-2 font-semibold">${r.Nama_Agent}</td>
+            <td class="px-2 py-2">${r.Nama_TL}</td>
+            <td class="px-2 py-2"><span class="badge-tier ${cls}">${r.Kategori}</span></td>
+            <td class="px-2 py-2">${r.Alasan}</td>
+            <td class="px-2 py-2">${r.Keterangan}</td>
+          </tr>`;
+        }).join('') + `</tbody>`;
+    }
+
+    function submitResignForm() {
+      const accKey = document.getElementById('rsg-agent').value;
+      const ag = (DB.agent || []).find(a => a.Account_Key === accKey) || {};
+      const payload = {
+        Account_Key: accKey,
+        Nama_Agent: ag.Nama_Agent || '',
+        Nama_TL: ag.Nama_TL || '',
+        Kategori: document.getElementById('rsg-kategori').value,
+        Tanggal_Efektif: document.getElementById('rsg-tanggal').value,
+        Alasan: document.getElementById('rsg-alasan').value,
+        Keterangan: document.getElementById('rsg-ket').value
+      };
+      if (!confirm(`Ubah status ${payload.Nama_Agent || accKey} menjadi "${payload.Kategori}"?`)) return;
+      showLoad(true);
+      google.script.run.withSuccessHandler(res => {
+        alert(res.message);
+        document.getElementById('rsg-alasan').value = '';
+        document.getElementById('rsg-ket').value = '';
+        loadData();
+      }).withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .submitResign(payload);
+    }
+
+    function renderAttendance() {
+      const ym = document.getElementById('att-month').value || '2026-12';
+      const [year, month] = ym.split('-').map(Number);
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      const tlSel = document.getElementById('att-tl');
+      const curTL = tlSel.value;
+      tlSel.innerHTML = `<option value="">All TL</option>` + DB.tl.map(t => `<option value="${t.Nama_TL}">${t.Nama_TL}</option>`).join('');
+      tlSel.value = curTL;
+
+      const attMap = {};
+      (DB.attendance || []).forEach(r => {
+        if (String(r.Periode).trim() === ym) attMap[String(r.Account_Key).trim()] = r;
+      });
+
+      const agents = DB.agent.filter(a => !curTL || a.Nama_TL === curTL);
+
+      let hDayName = `<th rowspan="2" class="sticky left-0 z-20 bg-[#062c1e] text-white px-2 py-1.5 border min-w-[84px]">Project</th>
+                      <th rowspan="2" class="bg-[#062c1e] text-white px-2 py-1.5 border">Bucket</th>
+                      <th rowspan="2" class="bg-[#062c1e] text-white px-2 py-1.5 border">SPV</th>
+                      <th rowspan="2" class="bg-[#062c1e] text-white px-2 py-1.5 border">Nama TL</th>
+                      <th rowspan="2" class="bg-[#062c1e] text-white px-2 py-1.5 border">Akun</th>
+                      <th rowspan="2" class="sticky left-[84px] z-20 bg-[#062c1e] text-white px-2 py-1.5 border text-left">Nama Agent</th>`;
+      let hDayNum = '';
+      for (let d = 1; d <= 31; d++) {
+        if (d > daysInMonth) {
+          hDayName += `<th class="bg-slate-300 text-slate-500 px-1 py-1 border">-</th>`;
+          hDayNum  += `<th class="bg-slate-300 text-slate-500 px-1 py-1 border">${d}</th>`;
+        } else {
+          const dow = new Date(year, month - 1, d).getDay();
+          const cls = dow === 0 ? 'bg-red-600 text-white' : 'bg-[#0c4b33] text-white';
+          hDayName += `<th class="${cls} px-1 py-1 border">${DAY_NAMES[dow].slice(0,3)}</th>`;
+          hDayNum  += `<th class="${cls} px-1 py-1 border">${d}</th>`;
+        }
+      }
+
+      const sumHeaders = ['MASUK (W)','OFF (R)','IZIN (I)','ALPHA (A)','SAKIT (S)','MANGKIR (M)','OVERTIME (OT)','Resign NON SOP','Resign SOP']
+        .map(s => `<th rowspan="2" class="bg-[#062c1e] text-white px-2 py-1 border">${s}</th>`).join('');
+
+      let tbody = '';
+      agents.forEach(a => {
+        const accKey = String(a.Account_Key).trim();
+        const rec = attMap[accKey] || {};
+        const cnt = { W:0, R:0, I:0, A:0, S:0, M:0, OT:0, RN:0, RS:0 };
+        let cells = '';
+
+        for (let d = 1; d <= 31; d++) {
+          const val = String(rec['D' + d] || '').trim();
+          if (cnt[val] !== undefined) cnt[val]++;
+          if (d > daysInMonth) {
+            cells += `<td class="border bg-slate-200"></td>`;
+          } else {
+            const colorCls = ATT_COLORS[val] || 'bg-white';
+            const opts = ATT_CODES.map(c => `<option value="${c}" ${c === val ? 'selected' : ''}>${c || '-'}</option>`).join('');
+            cells += `<td class="border p-0 ${colorCls}">
+              <select data-prev-val="${val}" onchange="updateAttCell('${ym}','${accKey}',${d},this.value,this)" class="bg-transparent text-center w-10 py-1 focus:outline-none cursor-pointer">${opts}</select>
+            </td>`;
+          }
+        }
+
+        tbody += `<tr class="hover:bg-emerald-50/40">
+          <td class="sticky left-0 bg-emerald-100 font-semibold px-2 py-1 border min-w-[84px]">${a.Project}</td>
+          <td class="px-2 py-1 border">${a.Bucket}</td>
+          <td class="px-2 py-1 border">${a.Nama_SPV}</td>
+          <td class="px-2 py-1 border font-medium text-emerald-800">${a.Nama_TL}</td>
+          <td class="px-2 py-1 border font-mono">${accKey}</td>
+          <td class="sticky left-[84px] bg-white font-semibold px-2 py-1 border text-left">${a.Nama_Agent}</td>
+          ${cells}
+          <td class="border px-2 font-bold text-emerald-700 bg-emerald-50">${cnt.W}</td>
+          <td class="border px-2 font-bold text-slate-600 bg-slate-100">${cnt.R}</td>
+          <td class="border px-2 font-bold text-blue-700">${cnt.I}</td>
+          <td class="border px-2 font-bold text-red-700">${cnt.A}</td>
+          <td class="border px-2 font-bold text-amber-700">${cnt.S}</td>
+          <td class="border px-2 font-bold text-orange-700">${cnt.M}</td>
+          <td class="border px-2 font-bold text-teal-700 bg-teal-50">${cnt.OT}</td>
+          <td class="border px-2 font-bold text-rose-800">${cnt.RN}</td>
+          <td class="border px-2 font-bold text-purple-800">${cnt.RS}</td>
+        </tr>`;
+      });
+
+      document.getElementById('table-attendance').innerHTML = `
+        <thead class="sticky top-0 z-10"><tr>${hDayName}${sumHeaders}</tr><tr>${hDayNum}</tr></thead>
+        <tbody>${tbody}</tbody>`;
+    }
+
+    function updateAttCell(periode, accountKey, dayNum, val, selEl) {
+      const prevVal = selEl.dataset.prevVal ?? '';
+      const tdEl = selEl.parentElement;
+      selEl.disabled = true;
+      tdEl.className = 'border p-0 ring-2 ring-amber-400 ' + (ATT_COLORS[val] || 'bg-white');
+
+      google.script.run.withSuccessHandler(res => {
+        selEl.disabled = false;
+        const savedVal = res && res.value !== undefined ? res.value : val;
+        selEl.dataset.prevVal = savedVal;
+        let rec = (DB.attendance || []).find(
+          r => String(r.Periode).trim() === periode && String(r.Account_Key).trim() === accountKey
+        );
+        if (!rec) { rec = { Periode: periode, Account_Key: accountKey }; DB.attendance.push(rec); }
+        rec['D' + dayNum] = savedVal;
+        try { localStorage.setItem(ATT_CACHE_KEY, JSON.stringify(DB.attendance)); } catch (_) {}
+        renderAttendance();
+      }).withFailureHandler(err => {
+        selEl.disabled = false;
+        selEl.value = prevVal;
+        tdEl.className = 'border p-0 ring-2 ring-red-500 ' + (ATT_COLORS[prevVal] || 'bg-white');
+        alert('Gagal menyimpan ke Google Sheets (data tidak berubah): ' + err.message);
+      }).saveAttendanceCell(periode, accountKey, dayNum, val);
+    }
+
+    function quickFillDay(code) {
+      const ym = document.getElementById('att-month').value || '2026-12';
+      const day = new Date().getDate();
+      const curTL = document.getElementById('att-tl').value;
+      const keys = DB.agent.filter(a => !curTL || a.Nama_TL === curTL).map(a => a.Account_Key);
+      if (!confirm(`Set semua (${keys.length} agent) pada tanggal ${day} (${ym}) menjadi "${code}"?`)) return;
+      showLoad(true);
+      google.script.run.withSuccessHandler(res => { alert(res.message); loadData(); })
+        .withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .bulkSetAttendanceDay(ym, day, keys, code);
+    }
+
+    function importAttendanceFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        if (!json.length) return alert('File kosong atau format tidak sesuai.');
+        if (!confirm(`Import ${json.length} baris ke Data_Attendance?\n(Pastikan ada kolom: Periode, Account_Key, D1..D31)`)) return;
+        showLoad(true);
+        google.script.run.withSuccessHandler(res => { alert(res.message); loadData(); })
+          .withFailureHandler(err => { alert('Gagal import: ' + err.message); showLoad(false); })
+          .importAttendanceBulk(json);
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    function exportAttendanceExcel() {
+      const ym = document.getElementById('att-month').value || '2026-12';
+      const wb = XLSX.utils.book_new();
+      const rawAtt = (DB.attendance || []).filter(r => String(r.Periode).trim() === ym);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rawAtt), 'Data_Attendance_Raw');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(document.getElementById('table-attendance')), 'Matrix_' + ym);
+      XLSX.writeFile(wb, `Attendance_${ym}.xlsx`);
+    }
+
+    function renderMutasi() {
+      document.getElementById('mut-agent').innerHTML = DB.agent.map(a => `<option value="${a.Account_Key}">${a.Account_Key} - ${a.Nama_Agent} (TL: ${a.Nama_TL})</option>`).join('');
+      document.getElementById('mut-tl').innerHTML = DB.tl.map(t => `<option value="${t.Nama_TL}">${t.Nama_TL}</option>`).join('');
+      document.getElementById('mut-project').innerHTML = `<option value="">-- Tetap --</option>` + DB.project.map(p => `<option value="${p.Nama_Project}">${p.Nama_Project}</option>`).join('');
+      document.getElementById('mut-bucket').innerHTML = `<option value="">-- Tetap --</option>` + DB.bucket.map(b => `<option value="${b.Nama_Bucket}">${b.Nama_Bucket}</option>`).join('');
+      document.getElementById('table-mutasi').innerHTML = `
+        <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+          <tr><th class="px-2 py-2">Tanggal</th><th class="px-2 py-2">Account</th><th class="px-2 py-2">Agent</th><th class="px-2 py-2">TL Lama</th><th class="px-2 py-2">TL Baru</th><th class="px-2 py-2">Alasan</th></tr>
+        </thead><tbody class="divide-y">` + DB.mutasi.map(m => `
+          <tr><td class="px-2 py-2">${m.Tanggal}</td><td class="px-2 py-2">${m.Account_Key}</td><td class="px-2 py-2 font-semibold">${m.Nama_Agent}</td><td class="px-2 py-2 text-red-600">${m.TL_Lama}</td><td class="px-2 py-2 text-emerald-700 font-semibold">${m.TL_Baru}</td><td class="px-2 py-2">${m.Alasan}</td></tr>`).join('') + `</tbody>`;
+    }
+
+    function submitMutasi() {
+      const payload = {
+        Account_Key: document.getElementById('mut-agent').value,
+        TL_Baru: document.getElementById('mut-tl').value,
+        Project_Baru: document.getElementById('mut-project').value,
+        Bucket_Baru: document.getElementById('mut-bucket').value,
+        Alasan: document.getElementById('mut-alasan').value
+      };
+      showLoad(true);
+      google.script.run.withSuccessHandler(res => { alert(res.message); document.getElementById('mut-alasan').value = ''; loadData(); })
+        .withFailureHandler(err => { alert(err.message); showLoad(false); })
+        .transferAgent(payload);
+    }
+
+    function exportExcel() {
+      const mode = (LAST_EXPORT.mode || 'daily').toUpperCase();
+      const dt = LAST_EXPORT.date || '';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LAST_EXPORT.tl || []), `Summary_TL_${mode}`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LAST_EXPORT.agents || []), `Summary_Agent_${mode}`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.microsip || []), 'Data_MicroSIP');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.microsip_vpn || []), 'Data_MicroSIP_VPN');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.agent_baru || []), 'Master_Agent_Baru');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.resign || []), 'Log_Resign');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.sp || []), 'Log_SP');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.agent), 'Master_Agent');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.perform), 'Data_Perform_Raw');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DB.mutasi), 'Log_Mutasi');
+      XLSX.writeFile(wb, `Collection_Report_${mode}_${dt}.xlsx`);
+    }
+
+    function handleImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const targetSheet = TAB_META[CURRENT_TAB] ? TAB_META[CURRENT_TAB].sheet : 'Data_Perform';
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        if (!confirm(`Import ${json.length} baris ke sheet ${targetSheet}?`)) return;
+        showLoad(true);
+        google.script.run.withSuccessHandler(res => { alert(res.message); loadData(); })
+          .withFailureHandler(err => { alert('Gagal import: ' + err.message); showLoad(false); })
+          .importBulkData(targetSheet, json);
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+  </script>
+</body>
+</html>
